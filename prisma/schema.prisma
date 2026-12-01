@@ -1,0 +1,136 @@
+// FDE Network database schema.
+// Apply changes with `pnpm db:push` (prisma db push). NEVER run `prisma migrate dev`.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum EngineerStatus {
+  NEW
+  REVIEWING
+  APPROVED
+  REJECTED
+}
+
+/// Set by a person in /admin using the rubric in src/lib/fit.ts. Never set by AI.
+enum Fit {
+  STRONG
+  GOOD
+  FAIR
+}
+
+enum RequestStatus {
+  NEW
+  QUALIFIED
+  SHORTLIST_SENT
+  WON
+  LOST
+}
+
+enum RoleStatus {
+  DRAFT
+  OPEN
+  CLOSED
+}
+
+/// An engineer applying to the network (form at /join).
+model Engineer {
+  id             String         @id @default(cuid())
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  name           String
+  email          String
+  /// Optional, as typed (international formats allowed)
+  phone          String         @default("")
+  city           String
+  country        String
+  linkedinUrl    String
+  githubUrl      String         @default("")
+  portfolioUrl   String         @default("")
+  yearsBand      String
+  /// Values from the stack list in src/contracts/options.ts
+  stack          String[]
+  customerFacing String
+  availability   String
+  startWhen      String
+  usOverlap      String
+  /// Slug of the open role they applied from, if any
+  roleSlug       String         @default("")
+  note           String         @default("")
+  /// May we show this profile to vetted companies?
+  shareProfile   Boolean        @default(false)
+  consentVersion String
+  status         EngineerStatus @default(NEW)
+  fit            Fit?
+  adminNotes     String         @default("")
+  proofs         ProofItem[]
+
+  @@index([createdAt])
+  @@index([status])
+}
+
+/// One thing an engineer has shipped. Position 1 is required on the form; 2 and 3 are optional.
+model ProofItem {
+  id         String   @id @default(cuid())
+  engineerId String
+  engineer   Engineer @relation(fields: [engineerId], references: [id], onDelete: Cascade)
+  position   Int
+  title      String
+  url        String   @default("")
+  shipped    String
+
+  @@unique([engineerId, position])
+}
+
+/// A company asking for a forward-deployed engineer (form at /hire).
+model CompanyRequest {
+  id             String        @id @default(cuid())
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  name           String
+  title          String
+  email          String
+  companyName    String
+  website        String
+  stage          String
+  need           String
+  stack          String[]
+  engagement     String
+  usOverlap      String
+  startBy        String
+  budget         String        @default("")
+  note           String        @default("")
+  consentVersion String
+  status         RequestStatus @default(NEW)
+  adminNotes     String        @default("")
+  roles          Role[]
+
+  @@index([createdAt])
+  @@index([status])
+}
+
+/// A role shown publicly at /roles once its status is OPEN. Created by a person in /admin.
+model Role {
+  id               String          @id @default(cuid())
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  slug             String          @unique
+  title            String
+  /// What visitors see instead of the company name, e.g. "Seed-stage AI infra startup (US)"
+  companyLabel     String
+  summary          String
+  stack            String[]
+  engagement       String
+  location         String
+  usOverlap        String
+  status           RoleStatus      @default(DRAFT)
+  companyRequestId String?
+  companyRequest   CompanyRequest? @relation(fields: [companyRequestId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+}
