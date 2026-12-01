@@ -8,3 +8,4 @@ One line per decision the spec didn't make, with the reason.
 - D-004 · 2026-12-01 · Companies are never named on public role pages; a `companyLabel` stands in. Reason: protects companies hiring quietly.
 - D-005 · 2026-12-01 · Engineer profiles private by default; `shareProfile` tick plus per-intro OK. Reason: engineers often apply while employed.
 - D-006 · 2026-12-02 · No entrance animations on public pages. Reason: scroll-linked reveals left sections blank in some renders.
+- D-007 · 2026-12-02 · Vercel runs `prisma db push` before each build, so tables follow the schema without anyone running commands. `db push` refuses data-losing changes (no `--accept-data-loss`), so a destructive change fails the build instead of dropping data. Database: Neon Postgres added through Vercel Storage (Mumbai).
